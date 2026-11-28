@@ -847,5 +847,12 @@ const functions = {
     volumeUp,
     writeInputToFile
 }
-// @ts-expect-error too many signatures to realistically type, maybe someday
-ipcRenderer.on("action", (_, name, ...args) => functions[name]?.(...args))
+/**
+ * @template { keyof typeof functions } T
+ * @param {T} name
+ * @param {any} _
+ * @param {Parameters<typeof functions[T]>} args
+ * @returns {ReturnType<typeof functions[T]>}
+ */
+const callFunction = (_, name, ...args) => /** @type {(...a: any[]) => any} */ (functions[name])?.(...args)
+ipcRenderer.on("action", callFunction)
