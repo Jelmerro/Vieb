@@ -136,10 +136,10 @@ const scrollPerc = perc => {
 const scrollTop = () => scrollBy(0, -window.innerHeight - 1000000000)
 
 /** Scroll 100px left. */
-const scrollLeft = () => scrollBy(-100, 0)
+const scrollLeft = (multiplier = 1) => scrollBy(multiplier * -100, 0)
 
 /** Scroll 100px down. */
-const scrollDown = () => scrollBy(0, 100)
+const scrollDown = (multiplier = 1) => scrollBy(0, multiplier *100)
 
 /** Scroll 100px up. */
 const scrollUp = () => scrollBy(0, -100)
@@ -847,6 +847,8 @@ const functions = {
     volumeUp,
     writeInputToFile
 }
+
+export const modernMultiplierSupportingFunctions = new Set(["scrollDown", "scrollUp", "scrollLeft", "scrollRight"])
 /**
  * @template { keyof typeof functions } T
  * @param {T} name
