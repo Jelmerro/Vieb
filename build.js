@@ -372,7 +372,7 @@ const mergeEBConfig = overrides => {
 const webpackBuild = overrides => new Promise((res, rej) => {
     const webpack = import("webpack")
     Promise.all([webpack, mergeWPConfig(overrides)])
-        .then(([wp, v]) => wp(v).run((webpackErr, stats) => {
+        .then(([wp, v]) => wp.default(v).run((webpackErr, stats) => {
             console.info(stats.toString({"colors": true}))
             if (webpackErr || stats.hasErrors()) {
                 return rej(webpackErr)
