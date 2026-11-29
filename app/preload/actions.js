@@ -135,17 +135,29 @@ const scrollPerc = perc => {
 /** Scroll to the top of the page. */
 const scrollTop = () => scrollBy(0, -window.innerHeight - 1000000000)
 
-/** Scroll 100px left. */
+/**
+ * Scroll 100px left.
+ * @param {number} multiplier
+ */
 const scrollLeft = (multiplier = 1) => scrollBy(multiplier * -100, 0)
 
-/** Scroll 100px down. */
-const scrollDown = (multiplier = 1) => scrollBy(0, multiplier *100)
+/**
+ * Scroll 100px down.
+ * @param {number} multiplier
+ */
+const scrollDown = (multiplier = 1) => scrollBy(0, multiplier * 100)
 
-/** Scroll 100px up. */
-const scrollUp = () => scrollBy(0, -100)
+/**
+ * Scroll 100px up.
+ * @param {number} multiplier
+ */
+const scrollUp = (multiplier = 1) => scrollBy(0, multiplier * -100)
 
-/** Scroll 100px right. */
-const scrollRight = () => scrollBy(100, 0)
+/**
+ * Scroll 100px right.
+ * @param {number} multiplier
+ */
+const scrollRight = (multiplier = 1) => scrollBy(multiplier * 100, 0)
 
 /** Scroll to the bottom of the page. */
 const scrollBottom = () => scrollBy(0, window.innerHeight + 1000000000)
@@ -848,13 +860,13 @@ const functions = {
     writeInputToFile
 }
 
-export const modernMultiplierSupportingFunctions = new Set(["scrollDown", "scrollUp", "scrollLeft", "scrollRight"])
-/**
- * @template { keyof typeof functions } T
- * @param {T} name
- * @param {any} _
- * @param {Parameters<typeof functions[T]>} args
- * @returns {ReturnType<typeof functions[T]>}
- */
-const callFunction = (_, name, ...args) => /** @type {(...a: any[]) => any} */ (functions[name])?.(...args)
-ipcRenderer.on("action", callFunction)
+// Remember, before updating this set to also update
+// - the definition above
+// - renderer/actions.js
+// - renderer/pointer.js.
+export const modernMultiplierSupportingFunctions
+    = new Set(["scrollDown", "scrollLeft", "scrollRight", "scrollUp"])
+
+// @ts-expect-error too many signatures to realistically type, maybe someday
+// eslint-disable-next-line unicorn/no-top-level-side-effects
+ipcRenderer.on("action", (_, name, ...args) => functions[name]?.(...args))
