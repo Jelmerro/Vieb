@@ -148,23 +148,37 @@ const privacyOverrides = (oscpu, platform) => {
         const getParam = scope.WebGLRenderingContext.prototype.getParameter
         /* eslint-disable no-restricted-syntax */
         /**
-         * Override getParameter function to return nothing instead of GPU info.
+         * Override getParameter function to return mocks instead of GPU info.
          * @param {number} param
          */
         scope.WebGLRenderingContext.prototype.getParameter = function(param) {
-            if ([37445, 37446].includes(param)) {
-                return ""
+            if (scope.navigator.userAgent.includes("Firefox")
+                && [7936, 7937, 37445, 37446].includes(param)) {
+                return "Mozilla"
+            }
+            if (param === 37445) {
+                return "WebKit"
+            }
+            if (param === 37446) {
+                return "WebKit WebGL"
             }
             return getParam.call(this, param)
         }
         const getParam2 = scope.WebGL2RenderingContext.prototype.getParameter
         /**
-         * Override getParameter function to return nothing instead of GPU info.
+         * Override getParameter function to return mocks instead of GPU info.
          * @param {number} param
          */
         scope.WebGL2RenderingContext.prototype.getParameter = function(param) {
-            if ([37445, 37446].includes(param)) {
-                return ""
+            if (scope.navigator.userAgent.includes("Firefox")
+                && [7936, 7937, 37445, 37446].includes(param)) {
+                return "Mozilla"
+            }
+            if (param === 37445) {
+                return "WebKit"
+            }
+            if (param === 37446) {
+                return "WebKit WebGL"
             }
             return getParam2.call(this, param)
         }

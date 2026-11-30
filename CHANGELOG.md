@@ -31,6 +31,7 @@ The releases of Vieb aim to follow [semantic versioning](https://semver.org).
 - Default value for "markpositionshifted" to the new "matchswitch"
 - Scroll actions now target the largest scrollable element if the page isn't scrollable
 - Explore mode domains are now checked for validity or else reported as non url via bundled TLD list
+- WebGL2RenderingContext GPU blocking to return generic vendor info instead of empty strings to pass website checks
 
 ### Removed
 
