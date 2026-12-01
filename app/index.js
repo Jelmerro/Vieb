@@ -2691,7 +2691,7 @@ ipcMain.on("add-devtools", (_, pageId, devtoolsId) => {
         devtools.executeJavaScript("window.location.reload()").catch(() => null)
     }
 })
-ipcMain.on("open-internal-devtools",
+ipcMain.handle("open-internal-devtools",
     () => mainWindow?.webContents.openDevTools({"mode": "detach"}))
 ipcMain.on("destroy-window", async() => {
     cancellAllDownloads()
@@ -3091,7 +3091,7 @@ const findRelevantSubFrame = (wc, x, y) => {
     }
 }
 
-ipcMain.on("action", (_, id, actionName, ...opts) => {
+ipcMain.handle("action", (_, id, actionName, ...opts) => {
     const wc = webContents.fromId(id)
     if (!wc) {
         return
@@ -3133,7 +3133,7 @@ ipcMain.on("action", (_, id, actionName, ...opts) => {
         errToMain(error)
     }
 })
-ipcMain.on("contextmenu-data", (_, id, info) => {
+ipcMain.handle("contextmenu-data", (_, id, info) => {
     const wc = webContents.fromId(id)
     if (!wc) {
         return
@@ -3162,7 +3162,7 @@ ipcMain.on("contextmenu-data", (_, id, info) => {
     }
     wc.send("contextmenu-data", info)
 })
-ipcMain.on("contextmenu", (_, id) => {
+ipcMain.handle("contextmenu", (_, id) => {
     try {
         for (const f of webContents.fromId(id)
             ?.mainFrame.framesInSubtree ?? []) {
@@ -3176,7 +3176,7 @@ ipcMain.on("contextmenu", (_, id) => {
         errToMain(error)
     }
 })
-ipcMain.on("focus-input", (_, id, location = null) => {
+ipcMain.handle("focus-input", (_, id, location = null) => {
     const wc = webContents.fromId(id)
     if (!wc) {
         return
@@ -3205,7 +3205,7 @@ ipcMain.on("focus-input", (_, id, location = null) => {
     }
     wc.send("focus-input", location)
 })
-ipcMain.on("replace-input-field", (_, id, frameId, correction, inputField) => {
+ipcMain.handle("replace-input-field", (_, id, frameId, correction, input) => {
     const wc = webContents.fromId(id)
     if (!wc) {
         return
@@ -3219,10 +3219,10 @@ ipcMain.on("replace-input-field", (_, id, frameId, correction, inputField) => {
                     return false
                 }
             })
-            frameRef?.send("replace-input-field", correction, inputField)
+            frameRef?.send("replace-input-field", correction, input)
             return
         }
-        wc.send("replace-input-field", correction, inputField)
+        wc.send("replace-input-field", correction, input)
     } catch(error) {
         errToMain(error)
     }
@@ -3312,7 +3312,7 @@ ipcMain.on("mouse-click-info", (e, clickInfo) => mainWindow?.webContents.send(
     "mouse-click-info", translateMouseEvent(e, clickInfo)))
 ipcMain.on("context-click-info", (e, clickInfo) => mainWindow?.webContents.send(
     "context-click-info", translateMouseEvent(e, clickInfo)))
-ipcMain.on("send-keyboard-event", (_, id, keyOptions) => {
+ipcMain.handle("send-keyboard-event", async(_, id, keyOptions) => {
     // Temporary code as a last resort workaround for:
     // https://github.com/electron/electron/issues/20333
     // Will eventually just use sendInputEvent in the from renderer directly
@@ -3334,6 +3334,9 @@ ipcMain.on("send-keyboard-event", (_, id, keyOptions) => {
         if (keyCode.length === 1) {
             wc.sendInputEvent({keyCode, modifiers, "type": "char"})
         }
+        await new Promise(res => {
+            requestAnimationFrame(res)
+        })
         wc.sendInputEvent({keyCode, modifiers, "type": "keyUp"})
         for (const frame of wc.mainFrame.framesInSubtree.filter(f => {
             try {
@@ -3352,7 +3355,7 @@ ipcMain.on("send-keyboard-event", (_, id, keyOptions) => {
         errToMain(error)
     }
 })
-ipcMain.on("send-input-event", (_, id, inputInfo) => {
+ipcMain.handle("send-input-event", (_, id, inputInfo) => {
     // Temporary code as a last resort workaround for:
     // https://github.com/electron/electron/issues/20333
     // Will eventually just use sendInputEvent in the from renderer directly

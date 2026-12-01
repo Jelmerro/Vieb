@@ -160,7 +160,8 @@ export const currentPage = () => {
  */
 export const sendToPageOrSubFrame = async(channel, ...args) => {
     const {ipcRenderer} = await import("electron")
-    ipcRenderer.send(channel, currentPage()?.getWebContentsId(), ...args)
+    return ipcRenderer.invoke(channel,
+        currentPage()?.getWebContentsId(), ...args)
 }
 
 /**

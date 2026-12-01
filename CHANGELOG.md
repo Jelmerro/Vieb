@@ -32,6 +32,7 @@ The releases of Vieb aim to follow [semantic versioning](https://semver.org).
 - Scroll actions now target the largest scrollable element if the page isn't scrollable
 - Explore mode domains are now checked for validity or else reported as non url via bundled TLD list
 - WebGL2RenderingContext GPU blocking to return generic vendor info instead of empty strings to pass website checks
+- Keyboard event passthrough and insert mode mappings to wait one frame before sending keyup event for more natural simulation
 
 ### Removed
 

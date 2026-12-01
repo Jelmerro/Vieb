@@ -1172,9 +1172,7 @@ const openDevTools = async(src, userPosition = null, trailingArgs = null) => {
 }
 
 /** Open the internal devtools of the app, not the webview one. */
-const openInternalDevTools = () => {
-    ipcRenderer.send("open-internal-devtools")
-}
+const openInternalDevTools = () => ipcRenderer.invoke("open-internal-devtools")
 
 /**
  * Open a special page using commands.
