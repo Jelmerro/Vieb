@@ -46,6 +46,7 @@ The releases of Vieb aim to follow [semantic versioning](https://semver.org).
 - Build releases not correctly resolving window.Node in preloads on systems with sandboxed Electron versions
 - Recently added desktopName for 12.12.x not updating to the custom name for Erwic instances
 - Mouse not working correctly with the set command "-=" option
+- Readerview code blocks not using a distinct background color
 
 ### Versions
 
