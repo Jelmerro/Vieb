@@ -233,12 +233,9 @@ export const downloadPath = async() => {
  * ) => Promise<void>} callback
  */
 export const execCommand = async(command, callback) => {
+    const {ipcRenderer} = await import("electron")
     /** @type {string?} */
-    let shell = null
-    if (platform() === "win32") {
-        shell = process.env.ComSpec || shell
-    }
-    shell = process.env.SHELL || shell
+    let shell = await ipcRenderer.invoke("get-shell-env")
     const {getSetting} = await import("./settings.js")
     shell = getSetting("shell") || shell
     const {exec} = await import("node:child_process")
@@ -735,7 +732,7 @@ export const clearCache = async() => {
     rm(joinPath(await appData(), "settings"))
 }
 
-/** Claer all cookies, including those inside partition dirs. */
+/** Clear all cookies, including those inside partition dirs. */
 export const clearCookies = async() => {
     const partitionDir = joinPath(await appData(), "Partitions")
     const partitions = [
@@ -757,7 +754,7 @@ export const clearCookies = async() => {
     }
 }
 
-/** Claer all localstorage, including that inside partition dirs. */
+/** Clear all localstorage, including that inside partition dirs. */
 export const clearLocalStorage = async() => {
     const partitionDir = joinPath(await appData(), "Partitions")
     const partitions = [

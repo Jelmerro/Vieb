@@ -43,6 +43,7 @@ let appRootDirPath = ""
  *   appdata: string,
  *   autoplay: string,
  *   downloads: string,
+ *   exec: string,
  *   icon?: string,
  *   name: string,
  *   order: "none"|"user-only"|"datafolder-only"

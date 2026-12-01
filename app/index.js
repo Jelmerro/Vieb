@@ -2790,6 +2790,7 @@ ipcMain.handle("app-config", () => ({
     "appdata": app.getPath("appData"),
     "autoplay": argAutoplayMedia,
     "downloads": app.getPath("downloads"),
+    "exec": process.execPath,
     "icon": customIcon || undefined,
     "name": app.getName(),
     "order": argConfigOrder,
@@ -2800,6 +2801,13 @@ ipcMain.handle("app-config", () => ({
         "electron": process.versions.electron
     }
 }))
+ipcMain.handle("get-shell-env", () => {
+    let shellEnv = process.env.SHELL
+    if (!shellEnv && process.platform === "win32") {
+        shellEnv = process.env.ComSpec
+    }
+    return shellEnv
+})
 ipcMain.handle("is-fullscreen", () => {
     if (!mainWindow) {
         return false

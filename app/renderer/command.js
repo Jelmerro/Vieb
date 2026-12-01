@@ -1934,7 +1934,8 @@ const callAction = (args, src) => {
  * @param {import("./util.js").RunSource} src
  */
 const makedefault = async src => {
-    if (process.execPath.endsWith("electron")) {
+    const config = await appConfig()
+    if (!config || config.exec?.endsWith("electron")) {
         await notify({
             "id": "commands.makedefault.installed", src, "type": "error"
         })
@@ -1961,7 +1962,7 @@ const makedefault = async src => {
             await writeFile(tempFile, scriptContents)
         }
         await execCommand(`Powershell Start ${tempFile} -ArgumentList `
-            + `"""${process.execPath}""" -Verb Runas`, async err => {
+            + `"""${config.exec}""" -Verb Runas`, async err => {
             if (err?.message) {
                 await notify({
                     "fields": [err.message],
