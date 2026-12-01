@@ -49,7 +49,8 @@ const applyThemeStyling = async() => {
 /** Disable the darkreader custom theme. */
 const disableDarkReader = async() => {
     try {
-        const darkreader = await import("darkreader")
+        /** @type {import("darkreader")} */
+        const darkreader = await import("darkreader/darkreader.mjs")
         darkreader.disable()
         ipcRenderer.sendToHost("custom-style-inject", "darkreader")
     } catch {
@@ -60,15 +61,18 @@ const disableDarkReader = async() => {
 /** Enable the darkreader custom theme. */
 const enableDarkReader = async() => {
     await disableDarkReader()
+    /** @type {import("darkreader")?} */
     let darkreader = null
     try {
-        darkreader = await import("darkreader")
+        darkreader = await import("darkreader/darkreader.mjs")
     } catch {
         notify({
             "id": "settings.errors.darkreader.missing",
             "src": "user",
             "type": "error"
         })
+    }
+    if (!darkreader) {
         return
     }
     darkreader.setFetchMethod(url => new Promise(res => {
