@@ -896,31 +896,43 @@ export const centerOfView = async() => {
     await updateElement()
 }
 
-/** Scroll 100px down at the current hover element. */
-export const scrollDown = async() => {
+/**
+ * Scroll 100px down at the current hover element.
+ * @param {number} multiplier
+ */
+export const scrollDown = async(multiplier = 1) => {
     await sendToPageOrSubFrame("send-input-event",
-        {"deltaY": -100, "type": "scroll", "x": X, "y": Y})
+        {"deltaY": multiplier * -100, "type": "scroll", "x": X, "y": Y})
     await updateElement()
 }
 
-/** Scroll 100px up at the current hover element. */
-export const scrollUp = async() => {
+/**
+ * Scroll 100px up at the current hover element.
+ * @param {number} multiplier
+ */
+export const scrollUp = async(multiplier = 1) => {
     await sendToPageOrSubFrame("send-input-event",
-        {"deltaY": 100, "type": "scroll", "x": X, "y": Y})
+        {"deltaY": multiplier * 100, "type": "scroll", "x": X, "y": Y})
     await updateElement()
 }
 
-/** Scroll 100px left at the current hover element. */
-export const scrollLeft = async() => {
+/**
+ * Scroll 100px left at the current hover element.
+ * @param {number} multiplier
+ */
+export const scrollLeft = async(multiplier = 1) => {
     await sendToPageOrSubFrame("send-input-event",
-        {"deltaX": 100, "type": "scroll", "x": X, "y": Y})
+        {"deltaX": multiplier * 100, "type": "scroll", "x": X, "y": Y})
     await updateElement()
 }
 
-/** Scroll 100px right at the current hover element. */
-export const scrollRight = async() => {
+/**
+ * Scroll 100px right at the current hover element.
+ * @param {number} multiplier
+ */
+export const scrollRight = async(multiplier = 1) => {
     await sendToPageOrSubFrame("send-input-event",
-        {"deltaX": -100, "type": "scroll", "x": X, "y": Y})
+        {"deltaX": multiplier * -100, "type": "scroll", "x": X, "y": Y})
     await updateElement()
 }
 
