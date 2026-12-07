@@ -280,7 +280,7 @@ const privacyOverrides = (oscpu, platform) => {
 /** Load the useragent setting and run privacy overrides in the page context. */
 const loadUseragentAndRunPrivacyOverrides = async() => {
     const useragentsys = await getSetting("useragentsys")
-    const platformString = userAgentPlatform(useragentsys)
+    const platformString = await userAgentPlatform(useragentsys)
     const oscpuString = {
         "linux": "Linux x86_64", "mac": "MacIntel", "windows": "Win32"
     }[await userAgentResolvedSystem(useragentsys)]
