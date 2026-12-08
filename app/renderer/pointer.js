@@ -54,6 +54,13 @@ const zoomX = () => Math.round(X / (currentPage()?.getZoomFactor() ?? 1))
 /** Return the y position taking zoom into account. */
 const zoomY = () => Math.round(Y / (currentPage()?.getZoomFactor() ?? 1))
 
+/**
+ * Gets the rough distance between a point and the cursor, used in sorting.
+ * @param {{x: number, y: number, width: number, height: number}} point
+ */
+const rdiff = point => (point.x + point.width / 2 - X) ** 2
+    + (point.y + point.height / 2 - Y) ** 2
+
 /** Update the pointer position to respect bounds and send the new hover. */
 export const updateElement = async() => {
     const pointerEl = document.getElementById("pointer")
@@ -79,6 +86,22 @@ export const updateElement = async() => {
         await sendToPageOrSubFrame("action", "selectionRequest",
             Math.round(startX / factor), Math.round(startY / factor),
             zoomX(), zoomY())
+    }
+    const characters = await getCharacters()
+    const [closest] = characters.filter(
+        v => rdiff(v) < 1e3
+    ).toSorted((a, b) => rdiff(a) - rdiff(b))
+    if (closest) {
+        pointerEl.style.setProperty("--font-width", `${closest.width}px`)
+        pointerEl.style.setProperty("--font-height", `${closest.height}px`)
+    } else {
+        pointerEl.style.removeProperty("--font-width")
+        pointerEl.style.removeProperty("--font-height")
+    }
+    if (rdiff(closest) < closest.height * 2 && rdiff(closest) > 0) {
+        X = closest.x + closest.width / 2
+        Y = closest.y + closest.height / 2
+        updateElement()
     }
 }
 
@@ -788,6 +811,104 @@ export const startOfPage = async() => {
     await updateElement()
 }
 
+/**
+ * Finds characters on the current page, and generates hitboxes for them.
+ * @returns {Promise<{x: number, y: number, width: number, height: number}[]>}
+ */
+export const getCharacters = async() => {
+    const page = currentPage()
+    if (!page) {
+        return []
+    }
+    return await page.executeJavaScript(`(${() => {
+        const segmenter
+            = new Intl.Segmenter(undefined, {"granularity": "grapheme"})
+        const walker = document.createTreeWalker(
+            document.body, NodeFilter.SHOW_TEXT
+        )
+        const range = document.createRange()
+        const out = []
+        /**
+         * Determines if a node is visible.
+         * @param {Node} n
+         */
+        const visible = n => {
+            const parent = n.parentElement
+            if (!parent) {
+                return false
+            }
+            let result = true
+            /** @type { HTMLElement|null } */
+            let p = parent
+            for (
+                ;
+                p && p !== document.documentElement;
+                p = p.parentElement
+            ) {
+                const s = getComputedStyle(p)
+                if (
+                    s.display === "none"
+                    || s.visibility === "hidden"
+                    || s.visibility === "collapse"
+                    || s.display === "none"
+                    || Number(s.opacity) === 0
+                    || p.getAttribute("aria-hidden") === "true"
+                ) {
+                    result = false
+                    break
+                }
+            }
+            return result
+        }
+        /* Not clean, should be
+         * for (let n; n = walker.nextNode)
+         * but is not allowed by ESL */
+        while (true) {
+            const n = walker.nextNode()
+            if (!n) {
+                break
+            }
+            const text = n.textContent || ""
+            if (!text.trim() || !visible(n)) {
+                continue
+            }
+            range.selectNodeContents(n)
+            const nodeRect = range.getBoundingClientRect()
+            if (
+                nodeRect.width <= 5
+                || nodeRect.height <= 5
+                || nodeRect.right <= 0
+                || nodeRect.bottom <= 0
+                || nodeRect.left >= innerWidth
+                || nodeRect.top >= innerHeight
+            ) { continue }
+            for (const {index, segment} of segmenter.segment(text)) {
+                if (!segment.trim()) {
+                    continue
+                }
+                range.setStart(n, index)
+                range.setEnd(n, index + segment.length)
+                for (const r of range.getClientRects()) {
+                    if (
+                        r.width <= 0 || r.height <= 0
+                        || r.right <= 0 || r.bottom <= 0
+                        || r.left >= innerWidth || r.top >= innerHeight
+                    ) {
+                        continue
+                    }
+                    out.push({
+                        "height": r.height,
+                        "width": r.width,
+                        "x": r.left,
+                        "y": r.top
+                    })
+                }
+            }
+        }
+        return out
+    }})()`, true)
+}
+
 /** Move the pointer 100px left. */
 export const moveFastLeft = async() => {
     X -= 100
@@ -796,7 +917,14 @@ export const moveFastLeft = async() => {
 
 /** Move the pointer 10px left. */
 export const moveLeft = async() => {
-    X -= 10
+    const pointerEl = document.getElementById("pointer")
+    if (pointerEl) {
+        const style = getComputedStyle(pointerEl)
+        X -= Number(style.getPropertyValue("--font-width").replace("px", ""))
+            || 10
+    } else {
+        X -= 10
+    }
     await updateElement()
 }
 
@@ -838,7 +966,14 @@ export const moveUp = async() => {
 
 /** Move the pointer 10px right. */
 export const moveRight = async() => {
-    X += 10
+    const pointerEl = document.getElementById("pointer")
+    if (pointerEl) {
+        const style = getComputedStyle(pointerEl)
+        X += Number(style.getPropertyValue("--font-width").replace("px", ""))
+            || 10
+    } else {
+        X += 10
+    }
     await updateElement()
 }
 
