@@ -1064,7 +1064,9 @@ const colorscheme = async(src, merge, name = null, trailingArgs = null) => {
     ]
     let userColorDir = null
     let css = null
-    for (const dir of userColorDirs) {
+    if (name.startsWith("/") || /^[a-zA-Z]:\\/gm.exec(name)) {
+        css = await readFile(name) || await readFile(`${name}.css`)
+    } else for (const dir of userColorDirs) {
         css = await readFile(joinPath(dir, `${name}.css`))
         if (css) {
             userColorDir = dir
