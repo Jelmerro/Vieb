@@ -822,8 +822,9 @@ export const updateCharacters = async() => {
     const page = currentPage()
     if (!page) {
         characters = []
+        return
     }
-    characters = page.executeJavaScript(`(${() => {
+    characters = await page.executeJavaScript(`(${() => {
         const segmenter
             = new Intl.Segmenter(undefined, {"granularity": "grapheme"})
         const walker = document.createTreeWalker(
