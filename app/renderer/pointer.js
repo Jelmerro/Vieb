@@ -48,7 +48,7 @@ let lastSelection = {"endX": 0, "endY": 0, "startX": 0, "startY": 0}
 let mouseSelection = null
 let skipNextClick = false
 /** @type {{x: number, y: number, width: number, height: number}[]} */
-const characters = []
+let characters = []
 
 /** Return the x position taking zoom into account. */
 const zoomX = () => Math.round(X / (currentPage()?.getZoomFactor() ?? 1))
@@ -821,9 +821,9 @@ export const startOfPage = async() => {
 export const updateCharacters = async() => {
     const page = currentPage()
     if (!page) {
-        return []
+        characters = []
     }
-    return await page.executeJavaScript(`(${() => {
+    characters = page.executeJavaScript(`(${() => {
         const segmenter
             = new Intl.Segmenter(undefined, {"granularity": "grapheme"})
         const walker = document.createTreeWalker(
