@@ -185,7 +185,7 @@ const updatePointerSizeAndSnap = debounce(() => {
         pointerEl.style.removeProperty("--font-width")
         pointerEl.style.removeProperty("--font-height")
     }
-    if (rdiff(closest) > 0) {
+    if (!snappedCharacter) {
         snappedCharacter = closest
         X = closest.x + closest.width / 2
         Y = closest.y + closest.height / 2
