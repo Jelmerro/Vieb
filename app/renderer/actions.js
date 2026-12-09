@@ -74,7 +74,6 @@ import {
     tabForPage,
     updateGuiVisibility
 } from "./util.js"
-import {updateCharacters} from "./pointer.js"
 
 let lastSearchInc = true
 let lastIncSearch = ""
@@ -722,28 +721,16 @@ export const scrollLeftMax = () => currentPage()
     ?.send("action", "scrollLeftMax")
 
 /** Scroll up 100px. */
-export const scrollUp = () => {
-    currentPage()?.send("action", "scrollUp")
-    setTimeout(updateCharacters, 300)
-}
+export const scrollUp = () => currentPage()?.send("action", "scrollUp")
 
 /** Scroll down 100px. */
-export const scrollDown = () => {
-    currentPage()?.send("action", "scrollDown")
-    setTimeout(updateCharacters, 300)
-}
+export const scrollDown = () => currentPage()?.send("action", "scrollDown")
 
 /** Scroll right 100px. */
-export const scrollRight = () => {
-    currentPage()?.send("action", "scrollRight")
-    setTimeout(updateCharacters, 300)
-}
+export const scrollRight = () => currentPage()?.send("action", "scrollRight")
 
 /** Scroll left 100px. */
-export const scrollLeft = () => {
-    currentPage()?.send("action", "scrollLeft")
-    setTimeout(updateCharacters, 300)
-}
+export const scrollLeft = () => currentPage()?.send("action", "scrollLeft")
 
 /** Scroll one page width to the right. */
 export const scrollPageRight = () => currentPage()

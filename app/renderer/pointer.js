@@ -49,6 +49,8 @@ let mouseSelection = null
 let skipNextClick = false
 /** @type {{x: number, y: number, width: number, height: number}[]} */
 let characters = []
+/** @type {number?} */
+let characterUpdateInterval = null
 
 /** Return the x position taking zoom into account. */
 const zoomX = () => Math.round(X / (currentPage()?.getZoomFactor() ?? 1))
@@ -89,8 +91,9 @@ export const updateElement = async() => {
             Math.round(startX / factor), Math.round(startY / factor),
             zoomX(), zoomY())
     }
-    if (characters.length === 0) {
-        updateCharacters()
+    if (characters.length === 0 && !characterUpdateInterval) {
+        // @ts-expect-error A timeout is a number in the browser
+        characterUpdateInterval = setInterval(updateCharacters, 100)
     }
     const [closest] = characters.filter(
         v => rdiff(v) < 1e3
