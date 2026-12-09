@@ -65,6 +65,104 @@ const zoomY = () => Math.round(Y / (currentPage()?.getZoomFactor() ?? 1))
 const rdiff = point => (point.x + point.width / 2 - X) ** 2
     + (point.y + point.height / 2 - Y) ** 2
 
+/**
+ * Finds characters on the current page, and generates hitboxes for them.
+ */
+export const updateCharacters = async() => {
+    const page = currentPage()
+    if (!page) {
+        characters = []
+        return
+    }
+    characters = await page.executeJavaScript(`(${() => {
+        const segmenter
+            = new Intl.Segmenter(undefined, {"granularity": "grapheme"})
+        const walker = document.createTreeWalker(
+            document.body, NodeFilter.SHOW_TEXT
+        )
+        const range = document.createRange()
+        const out = []
+        /**
+         * Determines if a node is visible.
+         * @param {Node} n
+         */
+        const visible = n => {
+            const parent = n.parentElement
+            if (!parent) {
+                return false
+            }
+            let result = true
+            /** @type { HTMLElement|null } */
+            let p = parent
+            for (
+                ;
+                p && p !== document.documentElement;
+                p = p.parentElement
+            ) {
+                const s = getComputedStyle(p)
+                if (
+                    s.display === "none"
+                    || s.visibility === "hidden"
+                    || s.visibility === "collapse"
+                    || s.display === "none"
+                    || Number(s.opacity) === 0
+                    || p.getAttribute("aria-hidden") === "true"
+                ) {
+                    result = false
+                    break
+                }
+            }
+            return result
+        }
+        /* Not clean, should be
+         * for (let n; n = walker.nextNode)
+         * but is not allowed by ESL */
+        while (true) {
+            const n = walker.nextNode()
+            if (!n) {
+                break
+            }
+            const text = n.textContent || ""
+            if (!text.trim() || !visible(n)) {
+                continue
+            }
+            range.selectNodeContents(n)
+            const nodeRect = range.getBoundingClientRect()
+            if (
+                nodeRect.width <= 5
+                || nodeRect.height <= 5
+                || nodeRect.right <= 0
+                || nodeRect.bottom <= 0
+                || nodeRect.left >= innerWidth
+                || nodeRect.top >= innerHeight
+            ) { continue }
+            for (const {index, segment} of segmenter.segment(text)) {
+                if (!segment.trim()) {
+                    continue
+                }
+                range.setStart(n, index)
+                range.setEnd(n, index + segment.length)
+                for (const r of range.getClientRects()) {
+                    if (
+                        r.width <= 0 || r.height <= 0
+                        || r.right <= 0 || r.bottom <= 0
+                        || r.left >= innerWidth || r.top >= innerHeight
+                    ) {
+                        continue
+                    }
+                    out.push({
+                        "height": r.height,
+                        "width": r.width,
+                        "x": r.left,
+                        "y": r.top
+                    })
+                }
+            }
+        }
+        return out
+    }})()`, true)
+}
+
 /** Update the pointer position to respect bounds and send the new hover. */
 export const updateElement = async() => {
     const pointerEl = document.getElementById("pointer")
@@ -816,104 +914,6 @@ export const startOfPage = async() => {
     await scrollTop()
     Y = 0
     await updateElement()
-}
-
-/**
- * Finds characters on the current page, and generates hitboxes for them.
- */
-export const updateCharacters = async() => {
-    const page = currentPage()
-    if (!page) {
-        characters = []
-        return
-    }
-    characters = await page.executeJavaScript(`(${() => {
-        const segmenter
-            = new Intl.Segmenter(undefined, {"granularity": "grapheme"})
-        const walker = document.createTreeWalker(
-            document.body, NodeFilter.SHOW_TEXT
-        )
-        const range = document.createRange()
-        const out = []
-        /**
-         * Determines if a node is visible.
-         * @param {Node} n
-         */
-        const visible = n => {
-            const parent = n.parentElement
-            if (!parent) {
-                return false
-            }
-            let result = true
-            /** @type { HTMLElement|null } */
-            let p = parent
-            for (
-                ;
-                p && p !== document.documentElement;
-                p = p.parentElement
-            ) {
-                const s = getComputedStyle(p)
-                if (
-                    s.display === "none"
-                    || s.visibility === "hidden"
-                    || s.visibility === "collapse"
-                    || s.display === "none"
-                    || Number(s.opacity) === 0
-                    || p.getAttribute("aria-hidden") === "true"
-                ) {
-                    result = false
-                    break
-                }
-            }
-            return result
-        }
-        /* Not clean, should be
-         * for (let n; n = walker.nextNode)
-         * but is not allowed by ESL */
-        while (true) {
-            const n = walker.nextNode()
-            if (!n) {
-                break
-            }
-            const text = n.textContent || ""
-            if (!text.trim() || !visible(n)) {
-                continue
-            }
-            range.selectNodeContents(n)
-            const nodeRect = range.getBoundingClientRect()
-            if (
-                nodeRect.width <= 5
-                || nodeRect.height <= 5
-                || nodeRect.right <= 0
-                || nodeRect.bottom <= 0
-                || nodeRect.left >= innerWidth
-                || nodeRect.top >= innerHeight
-            ) { continue }
-            for (const {index, segment} of segmenter.segment(text)) {
-                if (!segment.trim()) {
-                    continue
-                }
-                range.setStart(n, index)
-                range.setEnd(n, index + segment.length)
-                for (const r of range.getClientRects()) {
-                    if (
-                        r.width <= 0 || r.height <= 0
-                        || r.right <= 0 || r.bottom <= 0
-                        || r.left >= innerWidth || r.top >= innerHeight
-                    ) {
-                        continue
-                    }
-                    out.push({
-                        "height": r.height,
-                        "width": r.width,
-                        "x": r.left,
-                        "y": r.top
-                    })
-                }
-            }
-        }
-        return out
-    }})()`, true)
 }
 
 /** Move the pointer 100px left. */
