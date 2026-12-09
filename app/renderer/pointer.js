@@ -16,6 +16,7 @@
 * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
+import debounce from "debounce"
 import {ipcRenderer} from "electron"
 import {platform} from "node:os"
 import {
@@ -51,6 +52,8 @@ let skipNextClick = false
 let characters = []
 /** @type {number?} */
 let characterUpdateInterval = null
+/** @type {{x: number, y: number, width: number, height: number}?} */
+let snappedCharacter = null
 
 /** Return the x position taking zoom into account. */
 const zoomX = () => Math.round(X / (currentPage()?.getZoomFactor() ?? 1))
@@ -163,6 +166,33 @@ export const updateCharacters = async() => {
     }})()`, true)
 }
 
+/**
+ * Updates the size of the pointer and snaps it
+ * to the closest character on the page.
+ */
+const updatePointerSizeAndSnap = debounce(() => {
+    const pointerEl = document.getElementById("pointer")
+    if (!pointerEl) {
+        return
+    }
+    const [closest] = characters.filter(
+        v => rdiff(v) < v.width ** 2
+    ).toSorted((a, b) => rdiff(a) - rdiff(b))
+    if (closest) {
+        pointerEl.style.setProperty("--font-width", `${closest.width}px`)
+        pointerEl.style.setProperty("--font-height", `${closest.height}px`)
+    } else {
+        pointerEl.style.removeProperty("--font-width")
+        pointerEl.style.removeProperty("--font-height")
+    }
+    if (rdiff(closest) > 0) {
+        snappedCharacter = closest
+        X = closest.x + closest.width / 2
+        Y = closest.y + closest.height / 2
+        updateElement()
+    }
+}, 50)
+
 /** Update the pointer position to respect bounds and send the new hover. */
 export const updateElement = async() => {
     const pointerEl = document.getElementById("pointer")
@@ -193,21 +223,7 @@ export const updateElement = async() => {
         // @ts-expect-error A timeout is a number in the browser
         characterUpdateInterval = setInterval(updateCharacters, 100)
     }
-    const [closest] = characters.filter(
-        v => rdiff(v) < 1e3
-    ).toSorted((a, b) => rdiff(a) - rdiff(b))
-    if (closest) {
-        pointerEl.style.setProperty("--font-width", `${closest.width}px`)
-        pointerEl.style.setProperty("--font-height", `${closest.height}px`)
-    } else {
-        pointerEl.style.removeProperty("--font-width")
-        pointerEl.style.removeProperty("--font-height")
-    }
-    if (rdiff(closest) < closest.height * 2 && rdiff(closest) > 0) {
-        X = closest.x + closest.width / 2
-        Y = closest.y + closest.height / 2
-        updateElement()
-    }
+    updatePointerSizeAndSnap()
 }
 
 /**
@@ -922,18 +938,61 @@ export const moveFastLeft = async() => {
     await updateElement()
 }
 
-/** Move the pointer 10px left. */
-export const moveLeft = async() => {
-    const pointerEl = document.getElementById("pointer")
-    if (pointerEl) {
-        const style = getComputedStyle(pointerEl)
-        X -= Number(style.getPropertyValue("--font-width").replace("px", ""))
-            || 10
+/**
+ * Moves either 10px or 1 character in a set direction.
+ * @param { "x" | "y" } axis
+ * @param { 1 | -1 } direction
+ */
+export const moveDir = async(axis, direction) => {
+    if (snappedCharacter) {
+        const [nextCharacter] = characters.filter(v => {
+            if (!snappedCharacter) {
+                return false
+            }
+            if (axis === "x") {
+                if (Math.abs(Y - v.y) >= snappedCharacter.height / 2) {
+                    return false
+                }
+                if (Math.sign(v.x - X) !== direction) {
+                    return false
+                }
+                return Math.abs(X - v.x) < snappedCharacter.width * 1.5
+            }
+            if (Math.abs(X - v.x) >= snappedCharacter.width / 2) {
+                return false
+            }
+            if (Math.sign(v.y - Y) !== direction) {
+                return false
+            }
+            return Math.abs(Y - v.y) < snappedCharacter.height * 1.5
+        }).toSorted((a, b) => {
+            if (axis === "x") {
+                return Math.abs(X - a.x) - Math.abs(X - b.x)
+            }
+            return Math.abs(Y - a.y) - Math.abs(Y - b.y)
+        })
+        if (nextCharacter) {
+            snappedCharacter = nextCharacter
+            X = snappedCharacter.x + snappedCharacter.width / 2
+            Y = snappedCharacter.y + snappedCharacter.height / 2
+        } else {
+            if (axis === "x") {
+                X += snappedCharacter.width * direction
+            } else {
+                Y += snappedCharacter.height * direction
+            }
+            snappedCharacter = null
+        }
+    } else if (axis === "x") {
+        X += 10 * direction
     } else {
-        X -= 10
+        Y += 10 * direction
     }
     await updateElement()
 }
+
+/** Move the pointer 10px left. */
+export const moveLeft = () => moveDir("x", -1)
 
 /** Focus an input at the pointer position (goes to insert mode if found). */
 export const insertAtPosition = async() => {
@@ -953,10 +1012,10 @@ export const moveDown = async() => {
         const {"scrollDown": scroll} = await import("./actions.js")
         await scroll()
         listenForScroll = true
+        await updateElement()
     } else {
-        Y += 10
+        await moveDir("y", 1)
     }
-    await updateElement()
 }
 
 /** Move the pointer 10px up, scrolling the page as needed. */
@@ -965,24 +1024,14 @@ export const moveUp = async() => {
         const {"scrollUp": scroll} = await import("./actions.js")
         await scroll()
         listenForScroll = true
+        await updateElement()
     } else {
-        Y -= 10
+        await moveDir("y", -1)
     }
-    await updateElement()
 }
 
 /** Move the pointer 10px right. */
-export const moveRight = async() => {
-    const pointerEl = document.getElementById("pointer")
-    if (pointerEl) {
-        const style = getComputedStyle(pointerEl)
-        X += Number(style.getPropertyValue("--font-width").replace("px", ""))
-            || 10
-    } else {
-        X += 10
-    }
-    await updateElement()
-}
+export const moveRight = () => moveDir("x", 1)
 
 /** Right click on the current hover element. */
 export const rightClick = async() => {
