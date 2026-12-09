@@ -47,6 +47,8 @@ let lastSelection = {"endX": 0, "endY": 0, "startX": 0, "startY": 0}
 /** @type {typeof lastSelection|null} */
 let mouseSelection = null
 let skipNextClick = false
+/** @type {{x: number, y: number, width: number, height: number}[]} */
+const characters = []
 
 /** Return the x position taking zoom into account. */
 const zoomX = () => Math.round(X / (currentPage()?.getZoomFactor() ?? 1))
@@ -87,7 +89,9 @@ export const updateElement = async() => {
             Math.round(startX / factor), Math.round(startY / factor),
             zoomX(), zoomY())
     }
-    const characters = await getCharacters()
+    if (characters.length === 0) {
+        updateCharacters()
+    }
     const [closest] = characters.filter(
         v => rdiff(v) < 1e3
     ).toSorted((a, b) => rdiff(a) - rdiff(b))
@@ -813,9 +817,8 @@ export const startOfPage = async() => {
 
 /**
  * Finds characters on the current page, and generates hitboxes for them.
- * @returns {Promise<{x: number, y: number, width: number, height: number}[]>}
  */
-export const getCharacters = async() => {
+export const updateCharacters = async() => {
     const page = currentPage()
     if (!page) {
         return []
