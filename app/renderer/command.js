@@ -1064,11 +1064,16 @@ const colorscheme = async(src, merge, name = null, trailingArgs = null) => {
     ]
     let userColorDir = null
     let css = null
-    for (const dir of userColorDirs) {
-        css = await readFile(joinPath(dir, `${name}.css`))
-        if (css) {
-            userColorDir = dir
-            break
+    const expanded = expandPath(name)
+    if (isAbsolutePath(expanded)) {
+        css = await readFile(expanded) || await readFile(`${expanded}.css`)
+    } else {
+        for (const dir of userColorDirs) {
+            css = await readFile(joinPath(dir, `${name}.css`))
+            if (css) {
+                userColorDir = dir
+                break
+            }
         }
     }
     if (!css) {
