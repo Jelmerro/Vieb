@@ -1064,8 +1064,8 @@ const colorscheme = async(src, merge, name = null, trailingArgs = null) => {
     ]
     let userColorDir = null
     let css = null
-    if (isAbsolutePath(name) || /^~[/\\]/.test(name)) {
-        const expanded = expandPath(name)
+    const expanded = expandPath(name)
+    if (isAbsolutePath(expanded)) {
         css = await readFile(expanded) || await readFile(`${expanded}.css`)
     } else {
         for (const dir of userColorDirs) {
