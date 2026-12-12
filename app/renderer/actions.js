@@ -720,17 +720,33 @@ export const scrollRightMax = () => currentPage()
 export const scrollLeftMax = () => currentPage()
     ?.send("action", "scrollLeftMax")
 
-/** Scroll up 100px. */
-export const scrollUp = () => currentPage()?.send("action", "scrollUp")
+/**
+ * Scroll up 100px.
+ * @param {number} multiplier
+ */
+export const scrollUp = (multiplier = 1) => currentPage()
+    ?.send("action", "scrollUp", multiplier)
 
-/** Scroll down 100px. */
-export const scrollDown = () => currentPage()?.send("action", "scrollDown")
+/**
+ * Scroll down 100px.
+ * @param {number} multiplier
+ */
+export const scrollDown = (multiplier = 1) => currentPage()
+    ?.send("action", "scrollDown", multiplier)
 
-/** Scroll right 100px. */
-export const scrollRight = () => currentPage()?.send("action", "scrollRight")
+/**
+ * Scroll right 100px.
+ * @param {number} multiplier
+ */
+export const scrollRight = (multiplier = 1) => currentPage()
+    ?.send("action", "scrollRight", multiplier)
 
-/** Scroll left 100px. */
-export const scrollLeft = () => currentPage()?.send("action", "scrollLeft")
+/**
+ * Scroll left 100px.
+ * @param {number} multiplier
+ */
+export const scrollLeft = (multiplier = 1) => currentPage()
+    ?.send("action", "scrollLeft", multiplier)
 
 /** Scroll one page width to the right. */
 export const scrollPageRight = () => currentPage()

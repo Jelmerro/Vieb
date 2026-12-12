@@ -37,6 +37,7 @@ import {
     updateGuiVisibility,
     updateScreenshotHighlight
 } from "./util.js"
+import {modernMultiplierSupportingFunctions} from "../preload/actions.js"
 
 const ACTIONS = await import("./actions.js")
 const POINTER = await import("./pointer.js")
@@ -1458,17 +1459,31 @@ const doAction = async(actionName, opts) => {
     lastActionInMapping = actionName
     const pointer = actionName.toLowerCase().startsWith("p.")
     const funcName = actionName.replace(/^.*\./g, "")
-    for (let i = 0; i < actionCount; i++) {
+    if (modernMultiplierSupportingFunctions.has(funcName)) {
         if (pointer) {
             // @ts-expect-error funcName is plenty checked before being called
-            await POINTER[funcName]({
+            await POINTER[funcName](actionCount, {
                 hadModifier, "key": opts.key, "src": opts.src
             })
         } else {
             // @ts-expect-error funcName is plenty checked before being called
-            await ACTIONS[funcName]({
+            await ACTIONS[funcName](actionCount, {
                 hadModifier, "key": opts.key, "src": opts.src
             })
+        }
+    } else {
+        for (let i = 0; i < actionCount; i++) {
+            if (pointer) {
+                // @ts-expect-error see line 1469
+                await POINTER[funcName]({
+                    hadModifier, "key": opts.key, "src": opts.src
+                })
+            } else {
+                // @ts-expect-error see line 1469
+                await ACTIONS[funcName]({
+                    hadModifier, "key": opts.key, "src": opts.src
+                })
+            }
         }
     }
     if (!funcName.startsWith("menu") && funcName !== "nop") {
