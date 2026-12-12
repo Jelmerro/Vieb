@@ -16,6 +16,7 @@
 * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
+import debounce from "debounce"
 import {ipcRenderer} from "electron"
 import {platform} from "node:os"
 import {
@@ -47,12 +48,150 @@ let lastSelection = {"endX": 0, "endY": 0, "startX": 0, "startY": 0}
 /** @type {typeof lastSelection|null} */
 let mouseSelection = null
 let skipNextClick = false
+/** @type {{x: number, y: number, width: number, height: number}[]} */
+let characters = []
+/** @type {number?} */
+let characterUpdateInterval = null
+/** @type {{x: number, y: number, width: number, height: number}?} */
+let snappedCharacter = null
 
 /** Return the x position taking zoom into account. */
 const zoomX = () => Math.round(X / (currentPage()?.getZoomFactor() ?? 1))
 
 /** Return the y position taking zoom into account. */
 const zoomY = () => Math.round(Y / (currentPage()?.getZoomFactor() ?? 1))
+
+/**
+ * Gets the rough distance between a point and the cursor, used in sorting.
+ * @param {{x: number, y: number, width: number, height: number}} point
+ */
+const rdiff = point => (point.x + point.width / 2 - X) ** 2
+    + (point.y + point.height / 2 - Y) ** 2
+
+/**
+ * Finds characters on the current page, and generates hitboxes for them.
+ */
+export const updateCharacters = async() => {
+    const page = currentPage()
+    if (!page) {
+        characters = []
+        return
+    }
+    characters = await page.executeJavaScript(`(${() => {
+        const segmenter
+            = new Intl.Segmenter(undefined, {"granularity": "grapheme"})
+        const walker = document.createTreeWalker(
+            document.body, NodeFilter.SHOW_TEXT
+        )
+        const range = document.createRange()
+        const out = []
+        /**
+         * Determines if a node is visible.
+         * @param {Node} n
+         */
+        const visible = n => {
+            const parent = n.parentElement
+            if (!parent) {
+                return false
+            }
+            let result = true
+            /** @type { HTMLElement|null } */
+            let p = parent
+            for (
+                ;
+                p && p !== document.documentElement;
+                p = p.parentElement
+            ) {
+                const s = getComputedStyle(p)
+                if (
+                    s.display === "none"
+                    || s.visibility === "hidden"
+                    || s.visibility === "collapse"
+                    || s.display === "none"
+                    || Number(s.opacity) === 0
+                    || p.getAttribute("aria-hidden") === "true"
+                ) {
+                    result = false
+                    break
+                }
+            }
+            return result
+        }
+        /* Not clean, should be
+         * for (let n; n = walker.nextNode)
+         * but is not allowed by ESL */
+        while (true) {
+            const n = walker.nextNode()
+            if (!n) {
+                break
+            }
+            const text = n.textContent || ""
+            if (!text.trim() || !visible(n)) {
+                continue
+            }
+            range.selectNodeContents(n)
+            const nodeRect = range.getBoundingClientRect()
+            if (
+                nodeRect.width <= 5
+                || nodeRect.height <= 5
+                || nodeRect.right <= 0
+                || nodeRect.bottom <= 0
+                || nodeRect.left >= innerWidth
+                || nodeRect.top >= innerHeight
+            ) { continue }
+            for (const {index, segment} of segmenter.segment(text)) {
+                if (!segment.trim()) {
+                    continue
+                }
+                range.setStart(n, index)
+                range.setEnd(n, index + segment.length)
+                for (const r of range.getClientRects()) {
+                    if (
+                        r.width <= 0 || r.height <= 0
+                        || r.right <= 0 || r.bottom <= 0
+                        || r.left >= innerWidth || r.top >= innerHeight
+                    ) {
+                        continue
+                    }
+                    out.push({
+                        "height": r.height,
+                        "width": r.width,
+                        "x": r.left,
+                        "y": r.top
+                    })
+                }
+            }
+        }
+        return out
+    }})()`, true)
+}
+
+/**
+ * Updates the size of the pointer and snaps it
+ * to the closest character on the page.
+ */
+const updatePointerSizeAndSnap = debounce(() => {
+    const pointerEl = document.getElementById("pointer")
+    if (!pointerEl) {
+        return
+    }
+    const [closest] = characters.filter(
+        v => rdiff(v) < v.width ** 2
+    ).toSorted((a, b) => rdiff(a) - rdiff(b))
+    if (closest) {
+        pointerEl.style.setProperty("--font-width", `${closest.width}px`)
+        pointerEl.style.setProperty("--font-height", `${closest.height}px`)
+    } else {
+        pointerEl.style.removeProperty("--font-width")
+        pointerEl.style.removeProperty("--font-height")
+    }
+    if (!snappedCharacter) {
+        snappedCharacter = closest
+        X = closest.x + closest.width / 2
+        Y = closest.y + closest.height / 2
+        updateElement()
+    }
+}, 50)
 
 /** Update the pointer position to respect bounds and send the new hover. */
 export const updateElement = async() => {
@@ -80,6 +219,11 @@ export const updateElement = async() => {
             Math.round(startX / factor), Math.round(startY / factor),
             zoomX(), zoomY())
     }
+    if (characters.length === 0 && !characterUpdateInterval) {
+        // @ts-expect-error A timeout is a number in the browser
+        characterUpdateInterval = setInterval(updateCharacters, 100)
+    }
+    updatePointerSizeAndSnap()
 }
 
 /**
@@ -794,11 +938,61 @@ export const moveFastLeft = async() => {
     await updateElement()
 }
 
-/** Move the pointer 10px left. */
-export const moveLeft = async() => {
-    X -= 10
+/**
+ * Moves either 10px or 1 character in a set direction.
+ * @param { "x" | "y" } axis
+ * @param { 1 | -1 } direction
+ */
+export const moveDir = async(axis, direction) => {
+    if (snappedCharacter) {
+        const [nextCharacter] = characters.filter(v => {
+            if (!snappedCharacter) {
+                return false
+            }
+            if (axis === "x") {
+                if (Math.abs(Y - v.y) >= snappedCharacter.height / 2) {
+                    return false
+                }
+                if (Math.sign(v.x - X) !== direction) {
+                    return false
+                }
+                return Math.abs(X - v.x) < snappedCharacter.width * 1.5
+            }
+            if (Math.abs(X - v.x) >= snappedCharacter.width / 2) {
+                return false
+            }
+            if (Math.sign(v.y - Y) !== direction) {
+                return false
+            }
+            return Math.abs(Y - v.y) < snappedCharacter.height * 1.5
+        }).toSorted((a, b) => {
+            if (axis === "x") {
+                return Math.abs(X - a.x) - Math.abs(X - b.x)
+            }
+            return Math.abs(Y - a.y) - Math.abs(Y - b.y)
+        })
+        if (nextCharacter) {
+            snappedCharacter = nextCharacter
+            X = snappedCharacter.x + snappedCharacter.width / 2
+            Y = snappedCharacter.y + snappedCharacter.height / 2
+        } else {
+            if (axis === "x") {
+                X += snappedCharacter.width * direction
+            } else {
+                Y += snappedCharacter.height * direction
+            }
+            snappedCharacter = null
+        }
+    } else if (axis === "x") {
+        X += 10 * direction
+    } else {
+        Y += 10 * direction
+    }
     await updateElement()
 }
+
+/** Move the pointer 10px left. */
+export const moveLeft = () => moveDir("x", -1)
 
 /** Focus an input at the pointer position (goes to insert mode if found). */
 export const insertAtPosition = async() => {
@@ -818,10 +1012,10 @@ export const moveDown = async() => {
         const {"scrollDown": scroll} = await import("./actions.js")
         await scroll()
         listenForScroll = true
+        await updateElement()
     } else {
-        Y += 10
+        await moveDir("y", 1)
     }
-    await updateElement()
 }
 
 /** Move the pointer 10px up, scrolling the page as needed. */
@@ -830,17 +1024,14 @@ export const moveUp = async() => {
         const {"scrollUp": scroll} = await import("./actions.js")
         await scroll()
         listenForScroll = true
+        await updateElement()
     } else {
-        Y -= 10
+        await moveDir("y", -1)
     }
-    await updateElement()
 }
 
 /** Move the pointer 10px right. */
-export const moveRight = async() => {
-    X += 10
-    await updateElement()
-}
+export const moveRight = () => moveDir("x", 1)
 
 /** Right click on the current hover element. */
 export const rightClick = async() => {
