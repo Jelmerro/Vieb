@@ -645,7 +645,7 @@ const globalDefaultMappings = {
     "<A-7>": {"mapping": "<:buffer 6>"},
     "<A-8>": {"mapping": "<:buffer 7>"},
     "<A-9>": {"mapping": "<:buffer 8>"},
-    "<A-F4>": {"mapping": "<:quitall>"},
+    "<A-F4>": {"mapping": "<Close>"},
     "<A-Left>": {"mapping": "<backInHistory>"},
     "<A-m>": {"mapping": "<:mute>"},
     "<A-p>": {"mapping": "<:pin>"},
@@ -675,6 +675,7 @@ const globalDefaultMappings = {
     "<C-T>": {"mapping": "<reopenTab>"},
     "<C-Tab>": {"mapping": "<nextTab>"},
     "<C-Y>": {"mapping": "<:downloads>"},
+    "<Close>": {"mapping": "<:quitall>"},
     "<ContextMenu>": {"mapping": "<menuOpen>"},
     "<F1>": {"mapping": "<:help>"},
     "<F2>": {"mapping": "<toCommandMode>"},
@@ -805,7 +806,8 @@ export const keyNames = [
     {"js": ["Help"], "vim": ["Help"]},
     {"js": ["Pause"], "vim": ["Pause"]},
     // Fictional keys with custom implementation
-    {"js": ["Any"], "vim": ["Any"]}
+    {"js": ["Any"], "vim": ["Any"]},
+    {"js": ["Close"], "vim": ["Close"]}
 ]
 
 // Single use actions that do not need to be called multiple times if counted
@@ -2833,7 +2835,7 @@ export const init = async() => {
             "shiftKey": input.shift
         }).catch(() => null)
     })
-    ipcRenderer.on("window-close", () => executeMapString("<A-F4>", true, {
+    ipcRenderer.on("window-close", () => executeMapString("<Close>", true, {
         "initial": true, "src": "user"
     }))
     ipcRenderer.on("window-focus", () => {

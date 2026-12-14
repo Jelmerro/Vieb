@@ -344,6 +344,8 @@
         All other characters do not have a special name you need to use, and can just be typed as is to refer to the key. Please note that <a href="#Nop">Nop</a> is considered an action and not a key.
         <h5 id="any">Any key</h5>
         The <span class="command-block">&lt;Any&gt;</span> key is a special key name that can be used to represent every single key that is not a <a href="#modifiers">modifier</a>. It is by default used to control the key used for <a href="#quickmarks">Quickmarks</a>, but you may also use it in your own custom mappings. More specific mappings take priority over mappings that use Any.
+        <h5 id="any">Close key</h5>
+        The <span class="command-block">&lt;Close&gt;</span> key is a special key name that represents requests to close a Vieb window. It can be remapped or unmapped to change how such requests are handled. <span class="command-block">&lt;A-F4&gt;</span> defaults to it.
         <h4>Map actions</h4>
         Unlike Vim, it's possible to map keys directly to actions or commands, without relying on keystrokes. Some examples already make use of this syntax. To refer to an action, wrap it around with &lt; and &gt; characters, such as this: <kbd>&lt;toExploreMode&gt;</kbd> for going to <a class="explore" href="#explore">explore mode</a>. These actions can appear anywhere in the right side of the map command. Similarly this can be done for commands using the same syntax with a <kbd>:</kbd> character to indicate that it's a command, for example: <kbd>&lt;:quit&gt;</kbd>.
         <h3 id=":map">:map</h3>
