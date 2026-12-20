@@ -1,0 +1,160 @@
+
+/*
+* Vieb - Vim Inspired Electron Browser
+* Copyright (C) 2019-2026 Jelmer van Arnhem
+*
+* This program is free software: you can redistribute it and/or modify
+* it under the terms of the GNU General Public License as published by
+* the Free Software Foundation, either version 3 of the License, or
+* (at your option) any later version.
+*
+* This program is distributed in the hope that it will be useful,
+* but WITHOUT ANY WARRANTY; without even the implied warranty of
+* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+* GNU General Public License for more details.
+*
+* You should have received a copy of the GNU General Public License
+* along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/
+/*
+* tarot
+* By ed (https://codeberg.org/ed)
+*/
+#app #pointer {
+    animation: none;
+    background: #aa556f33;
+    border: 2px solid #aa556f;
+}
+
+:root {
+    --bg: #0e091d;
+    --button-disabled: #4b2054;
+    --code-bg: #2a153c;
+    --code-command: #6e6080;
+    --code-fg: #aa556f;
+    --container-background: none;
+    --download-progress-bg: #2a153c;
+    --download-progress-fg: #6e6080;
+    --failedload-main-bg: var(--tab-background);
+    --fg: #aa556f;
+    --filebrowser-breadcrumb: var(--suggestions-url);
+    --filebrowser-dir: var(--suggestions-file);
+    --filebrowser-error: var(--notification-error);
+    --filebrowser-file: var(--suggestions-url);
+    --filebrowser-main-bg: var(--failedload-main-bg);
+    --follow-click-bg: #984d51;
+    --follow-click-border:
+        color-mix(in srgb, #984d51 75%, #74316b);
+    --follow-click-hover: #8c978577;
+    --follow-image-bg: #c53253;
+    --follow-image-border:
+        color-mix(in srgb, #c53253 75%, #74316b);
+    --follow-image-hover: #c5325377;
+    --follow-insert-bg: #a68e5a;
+    --follow-insert-border:
+        color-mix(in srgb, #a68e5a 75%, #74316b);
+    --follow-insert-hover: #a68e5a77;
+    --follow-media-bg: #c53253;
+    --follow-media-border:
+        color-mix(in srgb, #c53253 75%, #74316b);
+    --follow-media-hover: #c5325377;
+    --follow-onclick-bg: #ff6565;
+    --follow-onclick-border:
+        color-mix(in srgb, #ff6565 75%, #74316b);
+    --follow-onclick-hover: #ff656577;
+    --follow-other-bg: #8c406f;
+    --follow-other-border:
+        color-mix(in srgb, #8c406f 75%, #74316b);
+    --follow-other-hover: #2a153c77;
+    --follow-text: #0e091d;
+    --follow-url-bg: #6e6080;
+    --follow-url-border:
+        color-mix(in srgb, #6e6080 75%, #74316b);
+    --follow-url-hover: #6e608077;
+    --helppage-countable: #ea4d60;
+    --helppage-h1: #6e6080;
+    --helppage-h2: #a45782;
+    --helppage-h3: #984d51;
+    --helppage-nativetheme-bg-dark: #0e091d;
+    --helppage-nativetheme-bg-light: #aa556f;
+    --helppage-nativetheme-fg-dark: #aa556f;
+    --helppage-nativetheme-fg-light: #0e091d;
+    --helppage-range-compat: #ea4d60;
+    --history-current-page-highlight: var(--helppage-h1);
+    --input-focussed: #4b2054;
+    --input-unfocussed: #2a153c;
+    --link-color: #6e6080;
+    --link-underline: #a45782;
+    --mode-command-bg: none;
+    --mode-command-fg: #ea4d60;
+    --mode-explore-bg: none;
+    --mode-explore-fg: #6e6080;
+    --mode-follow-bg: none;
+    --mode-follow-fg: #c53253;
+    --mode-insert-bg: none;
+    --mode-insert-fg: #a68e5a;
+    --mode-normal-bg: none;
+    --mode-normal-fg: #aa556f;
+    --mode-pointer-bg: #aa556f;
+    --mode-pointer-fg: #0e091d;
+    --mode-search-bg: none;
+    --mode-search-fg: #8c9785;
+    --mode-visual-bg: #4b2054;
+    --mode-visual-fg: #aa556f;
+    --notification-border: #74316b;
+    --notification-date: #8c406f;
+    --notification-dialog: var(--notification-permission);
+    --notification-error: #c53253;
+    --notification-info: #6e6080;
+    --notification-permission: #8c406f;
+    --notification-success: #a68e5a;
+    --notification-warning: #ff6565;
+    --placeholder-text: #74316b;
+    --screenshot-highlight: #8c9785;
+    --screenshot-highlight-background: #0e091d;
+    --scrollbar-bg: #2a153c;
+    --scrollbar-thumb: #4b2054;
+    --special-page-element-bg: #2a153c;
+    --special-page-element-border: #74316b;
+    --suggestions-bg: #2a153c;
+    --suggestions-border: #74316b;
+    --suggestions-file: #ea4d60;
+    --suggestions-searchwords: #ff6565;
+    --suggestions-selected: #4b2054;
+    --suggestions-url: #6e6080;
+    --syntax-bg: var(--bg);
+    --syntax-comment: #74316b;
+    --syntax-constant: #ea4d60;
+    --syntax-entity: #984d51;
+    --syntax-entity-tag: #a45782;
+    --syntax-fg: var(--fg);
+    --syntax-keyword: #a45782;
+    --syntax-markup-addition-bg: #a68e5a;
+    --syntax-markup-addition-fg: #aa556f;
+    --syntax-markup-deletion-bg: #c53253;
+    --syntax-markup-deletion-fg: #aa556f;
+    --syntax-markup-emphasis: #ff6565;
+    --syntax-markup-heading: #6e6080;
+    --syntax-markup-list: #c53253;
+    --syntax-string: #a68e5a;
+    --syntax-variable: #c53253;
+    --tab-audio: #ea4d60;
+    --tab-background: #2a153c;
+    --tab-crashed: #c53253;
+    --tab-muted: #74316b;
+    --tab-muted-playing: #74316b;
+    --tab-scrollbar: #4b2054;
+    --tab-split: #6e6080;
+    --tab-suspended: #0e091d;
+    --tab-unresponsive: var(--tab-crashed);
+    --url-default: #2a153c;
+    --url-file: #ea4d60;
+    --url-hover-bg: #aa556f;
+    --url-hover-fg: #0e091d;
+    --url-invalid: #c53253;
+    --url-search: #8c9785;
+    --url-searchwords: #ff6565;
+    --url-suggest: #984d51;
+    --url-url: #6e6080;
+    --visible-tab: #4b2054;
+}

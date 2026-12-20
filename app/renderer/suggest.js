@@ -721,6 +721,7 @@ export const suggestCommand = async searchStr => {
         /** @type {{[theme: string]: string}} */
         const themes = {}
         const cssfiles = await listDir(joinPath(getAppRootDir(), "colors"))
+            .then(l => l.filter(v => v.endsWith(".css")))
         for (const part of cssfiles) {
             themes[part.replace(/\.css$/g, "")] = "built-in"
         }
