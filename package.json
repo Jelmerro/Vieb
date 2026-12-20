@@ -41,7 +41,8 @@
         "marked": "18.4.0",
         "marked-base-url": "1.1.11",
         "marked-highlight": "2.2.4",
-        "picomatch": "4.0.7"
+        "picomatch": "4.0.7",
+        "yaml": "^2.9.1"
     },
     "devDependencies": {
         "@electron/asar": "4.3.4",
