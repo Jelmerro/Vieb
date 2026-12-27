@@ -3,29 +3,48 @@ import path from "node:path"
 import {parse} from "yaml"
 
 /**
- * @type {{
- *   "name": string,
- *   "path": string,
- *   "sha": string,
- *   "size": number,
- *   "url": string,
- *   "html_url": string,
- *   "git_url": string,
- *   "download_url": string,
- *   "type": "file",
- *   "_links": {
- *       "self": string,
- *       "git": string,
- *       "html": string
- *   }
- * }[]}
+ * @typedef {`base0${
+ *     "0"|"1"|"2"|"3"|"4"|"5"|"6"|"7"|"8"|"9"|"A"|"B"|"C"|"D"|"E"|"F"
+ * }`} base16Key
+ * @typedef {Record<base16Key, string>|string[]} Palette
  */
-const schemes = await fetch("https://api.github.com/repos/tinted-theming/schemes/contents/base16").then(v => v.json())
-await Promise.all(schemes.map(async scheme => {
-    const styleName = scheme.name.replace(/\.ya?ml/g, ".css")
-    const {author, name, palette} = await fetch(scheme.download_url)
-        .then(v => v.text()).then(parse)
-    await fs.writeFile(path.join(import.meta.dirname, styleName), `
+
+/**
+ * Turns a scheme in any supported format into a record palette.
+ * @param {Palette} palette
+ * @returns {Record<base16Key, string>}
+ * @throws {Error} If array palette is not base16.
+ */
+const objectifyPalette = palette => {
+    if (!Array.isArray(palette)) {
+        return palette
+    }
+    if (palette.length !== 16) {
+        throw new Error("scheme is not base16")
+    }
+    /** @type {Record<string, string>} */
+    const result = {}
+    for (const [i, color] of palette.entries()) {
+        result[`base${i.toString(16).padStart(2, "0").toUpperCase()}`]
+            = color
+    }
+    return result
+}
+
+/**
+ * Returns css based on a base16 color scheme (must have #s included).
+ * @param {Palette} pal
+ * @param {{name: string, author: string}?} meta
+ * @param {string[]?} imports
+ */
+export const scheme
+    = (
+        pal,
+        meta,
+        imports
+    ) => {
+        const palette = objectifyPalette(pal)
+        return `Automatically generated, not for manual editing
 /*
 * Vieb - Vim Inspired Electron Browser
 * Copyright (C) 2019-2026 Jelmer van Arnhem
@@ -43,10 +62,14 @@ await Promise.all(schemes.map(async scheme => {
 * You should have received a copy of the GNU General Public License
 * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
-/*
-* ${name}
-* By ${author}
-*/
+${meta && `/*
+* ${meta.name}
+* By ${meta.author}
+*/` || ""}
+${imports && `
+${imports.map(v => `@import "${v}"`)}
+
+` || ""}
 #app #pointer {
     animation: none;
     background: ${palette.base05}33;
@@ -165,8 +188,7 @@ await Promise.all(schemes.map(async scheme => {
     --syntax-markup-list: ${palette.base08};
     --syntax-string: ${palette.base0B};
     --syntax-variable: ${palette.base08};
-    --tab-audio: ${palette.base09};
-    --tab-background: ${palette.base01};
+    --tab-audio: ${palette.base09}; --tab-background: ${palette.base01};
     --tab-crashed: ${palette.base08};
     --tab-muted: ${palette.base03};
     --tab-muted-playing: ${palette.base03};
@@ -184,6 +206,38 @@ await Promise.all(schemes.map(async scheme => {
     --url-suggest: ${palette.base0F};
     --url-url: ${palette.base0D};
     --visible-tab: ${palette.base02};
+}`
+    }
+
+if (typeof process !== "undefined" && process.versions.electron === undefined) {
+    /**
+     * @type {{
+     *   "name": string,
+     *   "path": string,
+     *   "sha": string,
+     *   "size": number,
+     *   "url": string,
+     *   "html_url": string,
+     *   "git_url": string,
+     *   "download_url": string,
+     *   "type": "file",
+     *   "_links": {
+     *       "self": string,
+     *       "git": string,
+     *       "html": string
+     *   }
+     * }[]}
+     */
+    const schemes = await fetch("https://api.github.com/repos/tinted-theming/schemes/contents/base16").then(v => v.json())
+    await fs.writeFile(
+        path.join(import.meta.dirname, "tinted.json"),
+        JSON.stringify(
+            Object.fromEntries(await Promise.all(schemes.map(async schem => {
+                const styleName = schem.name.replace(/\.ya?ml/g, "")
+                const {author, name, palette} = await fetch(schem.download_url)
+                    .then(v => v.text()).then(parse)
+                return [styleName, [palette, {author, name}]]
+            })))
+        )
+    )
 }
-`)
-}))

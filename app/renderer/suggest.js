@@ -725,6 +725,13 @@ export const suggestCommand = async searchStr => {
         for (const part of cssfiles) {
             themes[part.replace(/\.css$/g, "")] = "built-in"
         }
+        const tinted = Object.keys(JSON.parse(
+            await readFile(joinPath(getAppRootDir(), "colors", "tinted.json"))
+                || "{}"
+        ))
+        for (const theme of tinted) {
+            themes[theme] = "tinted-theming"
+        }
         const customDirs = [
             joinPath(await appData(), "colors"),
             expandPath("~/.vieb/colors")

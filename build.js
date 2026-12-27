@@ -58,6 +58,7 @@ const defaultConfig = {"config": {
         "app/blocklists/*.txt",
         "app/blocklists/list.json",
         "app/sources/*.txt",
+        "app/colors/tinted.json",
         "app/defaultapp/windows.bat",
         "app/examples/*",
         "app/img/*.*",
