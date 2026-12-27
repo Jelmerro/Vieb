@@ -122,7 +122,7 @@ const isStringArray = value => Array.isArray(value)
 const isStringArrayArray = value => Array.isArray(value)
     && value.every(a => Array.isArray(a)
         && (a.length === 1 || a.length === 2)
-            && a.every(s => typeof s === "string"))
+        && a.every(s => typeof s === "string"))
 
 /**
  * Check if an unknown or any value is an object containing only string values.
@@ -1064,6 +1064,28 @@ const colorscheme = async(src, merge, name = null, trailingArgs = null) => {
     ]
     let userColorDir = null
     let css = null
+    if (name.toUpperCase().startsWith("BASE16://")) {
+        const props = name.slice("base16://".length).split(";").map(v => JSON.parse(v))
+        const p0Ok
+            = Array.isArray(props[0])
+            && props[0].length === 16
+        let p1Ok = true
+        if (props[1]) {
+            p1Ok = typeof props[1] === "object"
+                && Object.hasOwn(props[1], "name")
+                && Object.hasOwn(props[1], "author")
+        }
+        let p2Ok = true
+        if (props[2]) {
+            p2Ok = Array.isArray(props[2])
+                && !props[2].map(v => typeof v === "string").includes(false)
+        }
+        if (p0Ok && p1Ok && p2Ok) {
+            const base16 = await import("../colors/base16.js")
+            // @ts-expect-error Plenty checked.
+            css = base16.scheme(...props)
+        }
+    }
     const expanded = expandPath(name)
     if (isAbsolutePath(expanded)) {
         css = await readFile(expanded) || await readFile(`${expanded}.css`)
@@ -1078,6 +1100,17 @@ const colorscheme = async(src, merge, name = null, trailingArgs = null) => {
     }
     if (!css) {
         css = await readFile(joinPath(getAppRootDir(), `colors/${name}.css`))
+    }
+    if (!css) {
+        const tinted = JSON.parse(
+            await readFile(joinPath(getAppRootDir(), "colors", "tinted.json"))
+                || "{}"
+        )
+        if (Object.hasOwn(tinted, name)) {
+            const base16 = await import("../colors/base16.js")
+            // @ts-expect-error This is fine.
+            css = base16.scheme(...tinted[name])
+        }
     }
     if (!css) {
         await notify({
@@ -2287,8 +2320,7 @@ const scrollpos = async(src, args) => {
         }
         for (const [domain, keys] of Object.entries(qm.scroll.local)) {
             for (const [key, action] of Object.entries(keys)) {
-                relevantPos.push(`${key.padEnd(longest)}${
-                    action.padEnd(7)}${domain}`)
+                relevantPos.push(`${key.padEnd(longest)}${action.padEnd(7)}${domain}`)
             }
         }
     } else {
@@ -2298,8 +2330,7 @@ const scrollpos = async(src, args) => {
         }
         for (const [domain, keys] of Object.entries(qm.scroll.local)) {
             if (keys[key] !== undefined) {
-                relevantPos.push(`${key.padEnd(longest)}${
-                    keys[key].padEnd(7)}${domain}`)
+                relevantPos.push(`${key.padEnd(longest)}${keys[key].padEnd(7)}${domain}`)
             }
         }
     }
@@ -2487,30 +2518,26 @@ const pointerpos = async(src, args) => {
     if (args.length === 0) {
         for (const [key, position] of Object.entries(qm.pointer.global)) {
             const {x, y} = position
-            relevantPos.push(`${key.padEnd(longest)}${String(x).padEnd(7)}${
-                String(y).padEnd(7)}`)
+            relevantPos.push(`${key.padEnd(longest)}${String(x).padEnd(7)}${String(y).padEnd(7)}`)
         }
         for (const [domain, keys] of Object.entries(qm.pointer.local)) {
             for (const [key, position] of Object.entries(keys)) {
                 const {x, y} = position
-                relevantPos.push(`${key.padEnd(longest)}${String(x).padEnd(7)}${
-                    String(y).padEnd(7)}${domain}`)
+                relevantPos.push(`${key.padEnd(longest)}${String(x).padEnd(7)}${String(y).padEnd(7)}${domain}`)
             }
         }
     } else {
         const [key] = args
         if (qm.pointer.global[key] !== undefined) {
             const {x, y} = qm.pointer.global[key]
-            relevantPos.push(`${key.padEnd(longest)}${String(x).padEnd(7)}${
-                String(y).padEnd(7)}`)
+            relevantPos.push(`${key.padEnd(longest)}${String(x).padEnd(7)}${String(y).padEnd(7)}`)
         }
         for (const [domain, keys] of Object.entries(qm.pointer.local)) {
             if (qm.pointer.local[domain][key] === undefined) {
                 continue
             }
             const {x, y} = keys[key]
-            relevantPos.push(`${key.padEnd(longest)}${String(x).padEnd(7)}${
-                String(y).padEnd(7)}${domain}`)
+            relevantPos.push(`${key.padEnd(longest)}${String(x).padEnd(7)}${String(y).padEnd(7)}${domain}`)
         }
     }
     if (relevantPos.length === 0) {
@@ -2764,7 +2791,7 @@ const clear = async(src, type, interval, trailingArgs = null) => {
     }
 }
 
-const noEscapeCommands = ["command", "delcommand"]
+const noEscapeCommands = ["command", "delcommand", "colorscheme"]
 
 export const rangeCompatibleCommands = [
     "Sexplore",
