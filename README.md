@@ -72,3 +72,6 @@ If you want to use a local datafolder to run Vieb, use `npm run dev`.
 You can make your own executable builds using `node build`.
 See `node build --help` for other options, the builds will be stored in `dist`.
 If you plan to contribute, please follow the included linter, see `npm run lint`.
+
+Linux AppImage builds also need `objdump` (binutils) and `zsyncmake` (zsync).
+When publishing a release on GitHub, upload the `.AppImage.zsync` files from `dist` alongside the AppImages.
