@@ -17,10 +17,13 @@
 */
 "use strict"
 
+const {execFileSync} = require("node:child_process")
 const {
-    cpSync, mkdirSync, readdir, readFileSync, rmSync, unlinkSync
+    closeSync, cpSync, mkdirSync, openSync, readdir, readFileSync, rmSync,
+    unlinkSync, writeSync
 } = require("node:fs")
-const {dirname, join} = require("node:path")
+const {basename, dirname, join} = require("node:path")
+const {repository, version} = require("./package.json")
 
 const defaultConfig = {"config": {
     "appId": "com.github.Jelmerro.Vieb",
@@ -342,6 +345,10 @@ for (const a of process.argv.slice(2)) {
         }
     }
 }
+const platforms = Object.keys(defaultConfig).filter(p => p !== "config")
+if (platforms.length === 0) {
+    platforms.push(process.platform)
+}
 
 /**
  * Merge the default webpack config with the custom options.
@@ -379,6 +386,65 @@ const webpackBuild = overrides => new Promise((res, rej) => {
 })
 
 /**
+ * Embed the update location before generating checksums for the AppImage.
+ * @param {string} file
+ * @param {string} name
+ * @param {string} arch
+ * @throws {Error} If objdump cannot locate the update section.
+ */
+const updateAppImage = (file, name, arch) => {
+    const zsync = `${name}-${arch}.AppImage.zsync`
+    const sections = execFileSync("objdump", ["-h", file]).toString()
+    const offset = sections.match(
+        /\.upd_info +(?:[\da-f]+ +){3}([\da-f]+) +2\*\*/i)
+    if (!offset) {
+        throw new Error(`Check GNU objdump and .upd_info in ${file}`)
+    }
+    const fd = openSync(file, "r+")
+    try {
+        writeSync(fd, `gh-releases-zsync|Jelmerro|Vieb|latest|${zsync}`,
+            Number.parseInt(offset[1], 16))
+    } finally {
+        closeSync(fd)
+    }
+    const url = `${repository.url}/releases/download/${version}`
+    execFileSync("zsyncmake", [
+        "-u", `${url}/${basename(file)}`, "-o", join(dirname(file), zsync), file
+    ])
+}
+
+/**
+ * Build each arch separately as electron-builder caches the desktop entry.
+ * @param {import("electron-builder").Configuration} config
+ */
+const buildLinux = async config => {
+    const builder = require("electron-builder")
+    const arches = {"arm64": "aarch64", "x64": "x86_64"}
+    for (const [arch, imageArch] of Object.entries(arches)) {
+        const linux = config.linux.target.filter(t => t.arch.includes(arch))
+            .map(t => `${t.target}:${arch}`)
+        if (linux.length === 0) {
+            continue
+        }
+        const entry = {
+            "X-AppImage-Arch": imageArch,
+            "X-AppImage-Homepage": repository.url,
+            "X-AppImage-Name": config.productName,
+            "X-AppImage-UpdateURL": repository.url
+        }
+        const appImage = {"desktop": {entry}}
+        const files = structuredClone(config.files)
+        const res = await builder.build({
+            "config": {...config, appImage, files}, linux
+        })
+        for (const file of res.filter(f => f.endsWith(".AppImage"))) {
+            updateAppImage(file, config.productName, imageArch)
+        }
+        console.info(res)
+    }
+}
+
+/**
  * Generate a build for a specific release.
  * @param {ReleaseConfig} release
  */
@@ -393,8 +459,13 @@ const generateBuild = async release => {
             const config = mergeEBConfig(release.ebuilder || {})
             config.config.extraMetadata ??= {}
             config.config.extraMetadata.desktopName = defaultConfig.config.appId
-            const res = await builder.build(config)
-            console.info(res)
+            if (platforms.includes("linux")) {
+                await buildLinux(config.config)
+                delete config.linux
+            }
+            if (platforms.some(p => p !== "linux")) {
+                console.info(await builder.build(config))
+            }
         }
         await release.postinstall?.()
     } finally {
@@ -403,9 +474,8 @@ const generateBuild = async release => {
 }
 
 ;(async() => {
-    const platforms = Object.keys(defaultConfig).filter(p => p !== "config")
     console.info("\n  Vieb-builder\n"
-        + `  - Platform: ${platforms.join(", ") || process.platform}\n`
+        + `  - Platform: ${platforms.join(", ")}\n`
         + `  - Releases: ${selectedReleases.join(", ")}`)
     for (const buildType of selectedReleases) {
         console.info(`\n  = Building ${buildType} release =\n`)
